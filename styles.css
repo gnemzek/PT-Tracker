@@ -22,6 +22,12 @@ body {
     padding-bottom: 40px;
 }
 
+.smallerfont {
+    font-size: .75rem;
+    font-style: italic;
+    margin-top: 10px;
+}
+
 .app-header {
     background-color: var(--primary);
     color: white;
@@ -258,7 +264,39 @@ h2 {
     outline-offset: -2px;
 }
 
-/* Rainbow Palette for Days Hitting 80%+ */
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-nav-btn {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cal-nav-btn:active:not(:disabled) {
+  background-color: var(--border);
+}
+
+.cal-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+
+/* Rainbow Palette for Days Hitting 85%+ */
 .cal-day.hit-goal {
     color: #ffffff;
     text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);

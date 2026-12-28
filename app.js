@@ -5,14 +5,36 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyQdr7MxVGU82ci_8uVY2_l
 let appState = {
     exercises: [],
     completedIds: new Set(),
-    monthlyHistory: {} // Format: { "2026-12-01": 100, "2026-12-02": 85, ... }
+    monthlyHistory: {},
+    calendarViewDate: new Date()
 };
 
 //  Initialize App on Load
 document.addEventListener("DOMContentLoaded", () => {
-    displayTodayDate();
-    loadData();
+  displayTodayDate();
+  setupCalendarNav();
+  loadData();
 });
+
+function setupCalendarNav() {
+  const prevBtn = document.getElementById("prev-month-btn");
+  const nextBtn = document.getElementById("next-month-btn");
+
+  if (prevBtn) {
+    prevBtn.addEventListener("click", () => {
+      appState.calendarViewDate.setMonth(appState.calendarViewDate.getMonth() - 1);
+      renderCalendar();
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener("click", () => {
+      appState.calendarViewDate.setMonth(appState.calendarViewDate.getMonth() + 1);
+      renderCalendar();
+    });
+  }
+}
+
 
 function displayTodayDate() {
     const options = { weekday: "long", month: "short", day: "numeric" };
@@ -308,56 +330,64 @@ async function handleToggle(item, isChecked) {
 }
 
 function renderCalendar() {
-    const grid = document.getElementById("calendar-grid");
-    const monthLabel = document.getElementById("calendar-month-label");
-    if (!grid) return;
+  const grid = document.getElementById("calendar-grid");
+  const monthLabel = document.getElementById("calendar-month-label");
+  const nextBtn = document.getElementById("next-month-btn");
+  if (!grid) return;
 
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth(); // 0-indexed
-    const todayStr = getLocalDateString();
+  const viewDate = appState.calendarViewDate;
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
 
-    // Display "December 2026"
-    monthLabel.textContent = now.toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric"
-    });
+  const now = new Date();
+  const todayStr = getLocalDateString();
 
-    grid.innerHTML = "";
+  // Disable "Next" arrow if currently viewing this month or later
+  if (nextBtn) {
+    const isCurrentMonth =
+      year === now.getFullYear() && month === now.getMonth();
+    nextBtn.disabled = isCurrentMonth;
+  }
 
-    const firstDayOfWeek = new Date(year, month, 1).getDay(); // 0 (Sun) - 6 (Sat)
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
+  // Display e.g. "November 2026"
+  monthLabel.textContent = new Date(year, month, 1).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric"
+  });
 
-    // Blank spacer cells before the 1st of the month
-    for (let i = 0; i < firstDayOfWeek; i++) {
-        const emptyCell = document.createElement("div");
-        emptyCell.className = "cal-day empty";
-        grid.appendChild(emptyCell);
+  grid.innerHTML = "";
+
+  const firstDayOfWeek = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  for (let i = 0; i < firstDayOfWeek; i++) {
+    const emptyCell = document.createElement("div");
+    emptyCell.className = "cal-day empty";
+    grid.appendChild(emptyCell);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateObj = new Date(year, month, day);
+    const dateStr = dateObj.toLocaleDateString("en-CA");
+    const percent = appState.monthlyHistory[dateStr] || 0;
+
+    const cell = document.createElement("div");
+    cell.className = "cal-day";
+    cell.textContent = day;
+
+    if (dateStr === todayStr) {
+      cell.classList.add("today");
     }
 
-    // Render each day of the month
-    for (let day = 1; day <= daysInMonth; day++) {
-        const dateObj = new Date(year, month, day);
-        const dateStr = dateObj.toLocaleDateString("en-CA"); // YYYY-MM-DD
-        const percent = appState.monthlyHistory[dateStr] || 0;
-
-        const cell = document.createElement("div");
-        cell.className = "cal-day";
-        cell.textContent = day;
-
-        if (dateStr === todayStr) {
-            cell.classList.add("today");
-        }
-
-        if (percent >= 85) {
-            // Cycle through rainbow-0 to rainbow-7 based on the day number
-            const colorIndex = (day - 1) % 8;
-            cell.classList.add("hit-goal", `rainbow-${colorIndex}`);
-        }
-
-        grid.appendChild(cell);
+    if (percent >= 85) {
+      const colorIndex = (day - 1) % 8;
+      cell.classList.add("hit-goal", `rainbow-${colorIndex}`);
     }
+
+    grid.appendChild(cell);
+  }
 }
+
 
 // Update Progress Bar 
 function updateProgressUI() {

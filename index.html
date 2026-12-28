@@ -42,13 +42,20 @@
 
         <section class="card calendar-card">
             <div class="calendar-header">
-                <h2>Monthly Progress</h2>
-                <span id="calendar-month-label"></span>
+                <h2>Monthly Completion Progress</h2>
+                <div class="calendar-nav">
+                    <button type="button" id="prev-month-btn" class="cal-nav-btn"
+                        aria-label="Previous month">&lsaquo;</button>
+                    <span id="calendar-month-label"></span>
+                    <button type="button" id="next-month-btn" class="cal-nav-btn"
+                        aria-label="Next month">&rsaquo;</button>
+                </div>
             </div>
             <div class="calendar-weekdays">
                 <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
             </div>
             <div id="calendar-grid" class="calendar-grid"></div>
+            <p class="smallerfont">85% or more completion</p>
         </section>
     </main>
 

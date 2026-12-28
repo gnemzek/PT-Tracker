@@ -108,11 +108,11 @@ async function loadData() {
             ];
             appState.monthlyHistory = {
                 "2026-12-02": 100,
-                "2026-12-03": 85,
-                "2026-12-05": 60, // Under 80%, stays uncolored
+                "2026-12-03": 95,
+                "2026-12-05": 60, // Under 90%, stays uncolored
                 "2026-12-08": 90,
                 "2026-12-12": 100,
-                "2026-12-19": 80,
+                "2026-12-19": 80, // Under 90%, stays uncolored
                 "2026-12-24": 95
             };
         }
@@ -348,7 +348,7 @@ function renderCalendar() {
             cell.classList.add("today");
         }
 
-        if (percent >= 80) {
+        if (percent >= 90) {
             // Cycle through rainbow-0 to rainbow-7 based on the day number
             const colorIndex = (day - 1) % 8;
             cell.classList.add("hit-goal", `rainbow-${colorIndex}`);
@@ -379,7 +379,7 @@ function updateProgressUI() {
     const totalPercent = Math.min(basePercent + completedBonusSets, 100);
 
     const bonusText =
-        completedBonusSets > 0 ? ` (+${completedBonusSets}% bonus)` : "";
+        completedBonusSets > 0 ? ` (+${completedBonusSets}% from bonus)` : "";
     document.getElementById("progress-percent").textContent = `${totalPercent}%${bonusText}`;
     document.getElementById("progress-fill").style.width = `${totalPercent}%`;
 

@@ -246,7 +246,8 @@ async function handleSetStep(ex, direction) {
         instanceId: `${ex.id}-set${targetSetNumber}`,
         exerciseId: ex.id,
         frequency: ex.frequency,
-        completed: isCompleted
+        completed: isCompleted,
+        dailyPercent: appState.monthlyHistory[getLocalDateString()] || 0
     };
 
     if (API_URL === "YOUR_APPS_SCRIPT_WEB_APP_URL") {

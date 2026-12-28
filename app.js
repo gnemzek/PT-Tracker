@@ -379,7 +379,7 @@ function updateProgressUI() {
     const totalPercent = Math.min(basePercent + completedBonusSets, 100);
 
     const bonusText =
-        completedBonusSets > 0 ? ` (+${completedBonusSets}% from bonus)` : "";
+        completedBonusSets > 0 ? ` (${completedBonusSets}% from bonus)` : "";
     document.getElementById("progress-percent").textContent = `${totalPercent}%${bonusText}`;
     document.getElementById("progress-fill").style.width = `${totalPercent}%`;
 

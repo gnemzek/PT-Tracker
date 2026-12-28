@@ -57,8 +57,21 @@
             <div id="calendar-grid" class="calendar-grid"></div>
             <p class="smallerfont">85% or more completion</p>
         </section>
+
+        <section class="card charts-card">
+            <h2>Progress Trends</h2>
+
+            <div class="chart-wrapper">
+                <h3 class="chart-subtitle">Last 14 Days</h3>
+                <div class="canvas-box">
+                    <canvas id="trend-chart"></canvas>
+                </div>
+            </div>
+        </section>
+
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="app.js"></script>
     <script>
         if ("serviceWorker" in navigator) {

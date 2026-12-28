@@ -1,0 +1,394 @@
+// TODO: Replace with your deployed Google Apps Script Web App URL
+const API_URL = "https://script.google.com/macros/s/AKfycbyQdr7MxVGU82ci_8uVY2_lk2u_4CzWuoOvEW2g9MAU-_IfdKQW0T2H72bxN6fLKA11/exec";
+
+// Global App State
+let appState = {
+    exercises: [],
+    completedIds: new Set(),
+    monthlyHistory: {} // Format: { "2026-12-01": 100, "2026-12-02": 85, ... }
+};
+
+//  Initialize App on Load
+document.addEventListener("DOMContentLoaded", () => {
+    displayTodayDate();
+    loadData();
+});
+
+function displayTodayDate() {
+    const options = { weekday: "long", month: "short", day: "numeric" };
+    document.getElementById("current-date").textContent =
+        new Date().toLocaleDateString("en-US", options);
+}
+
+// Helper: Get local YYYY-MM-DD (avoids UTC evening rollover bugs)
+function getLocalDateString() {
+    return new Date().toLocaleDateString("en-CA");
+}
+
+// 2. Expand exercises with multiple sets into individual checklist rows
+function expandExerciseSets(rawExercises) {
+    const expanded = [];
+
+    rawExercises.forEach((ex) => {
+        const numSets = parseInt(ex.sets, 10) || 1;
+
+        if (numSets <= 1) {
+            expanded.push({
+                ...ex,
+                instanceId: `${ex.id}-set1`,
+                setLabel: ""
+            });
+        } else {
+            for (let i = 1; i <= numSets; i++) {
+                expanded.push({
+                    ...ex,
+                    instanceId: `${ex.id}-set${i}`,
+                    setLabel: `Set ${i} of ${numSets}`
+                });
+            }
+        }
+    });
+
+    return expanded;
+}
+
+//  Format subtitle (e.g., "Set 1 of 3 • 10 reps • 5s hold")
+function formatSubtitle(ex, completedCount, totalSets) {
+    const parts = [];
+
+    if (totalSets > 1) {
+        if (completedCount >= totalSets) {
+            parts.push(`All ${totalSets} sets done`);
+        } else {
+            parts.push(`Set ${completedCount + 1} of ${totalSets}`);
+        }
+    }
+
+    if (ex.reps) parts.push(`${ex.reps} reps`);
+    if (ex.time) parts.push(`${ex.time}`);
+    return parts.join(" • ");
+}
+
+// Load & Expand Data
+async function loadData() {
+    try {
+        let rawExercises = [];
+
+        if (API_URL !== "YOUR_APPS_SCRIPT_WEB_APP_URL") {
+            const response = await fetch(`${API_URL}?today=${getLocalDateString()}`);
+            const data = await response.json();
+
+            rawExercises = data.exercises.slice(1).map((row, index) => ({
+                id: row[0] ? String(row[0]).trim() : `row${index + 1}`,
+                name: row[1],
+                frequency: row[2],
+                time: row[3],
+                reps: row[4],
+                sets: parseInt(row[5], 10) || 1,
+                category: row[6],
+                isBonus:
+                    String(row[7]).toLowerCase() === "true" ||
+                    row[7] === true ||
+                    String(row[7]).toLowerCase() === "yes"
+            }));
+
+            if (Array.isArray(data.completedIds)) {
+                appState.completedIds = new Set(data.completedIds);
+            }
+            if (data.monthlyHistory) {
+                appState.monthlyHistory = data.monthlyHistory;
+            }
+        } else {
+            // Mock Data
+            rawExercises = [
+                { id: "1", name: "Quad Sets", frequency: "Daily", time: "5s hold", reps: "10", sets: 4, category: "Strength", isBonus: false },
+                { id: "2", name: "Heel Slides", frequency: "Daily", time: "", reps: "15", sets: 2, category: "Mobility", isBonus: false },
+                { id: "3", name: "Balance Board", frequency: "Daily", time: "1 min", reps: "", sets: 1, category: "Stability", isBonus: true },
+                { id: "4", name: "Stationary Bike", frequency: "Weekly", time: "15 mins", reps: "", sets: 3, category: "Cardio", isBonus: true }
+            ];
+            appState.monthlyHistory = {
+                "2026-12-02": 100,
+                "2026-12-03": 85,
+                "2026-12-05": 60, // Under 80%, stays uncolored
+                "2026-12-08": 90,
+                "2026-12-12": 100,
+                "2026-12-19": 80,
+                "2026-12-24": 95
+            };
+        }
+
+        appState.exercises = rawExercises;
+        renderTasks();
+        updateProgressUI();
+    } catch (error) {
+        console.error("Failed to load PT data:", error);
+    }
+}
+
+// Helper: Count how many sets of a given exercise are in completedIds
+function getCompletedSetCount(ex) {
+    let count = 0;
+    for (let i = 1; i <= ex.sets; i++) {
+        if (appState.completedIds.has(`${ex.id}-set${i}`)) {
+            count++;
+        }
+    }
+    return count;
+}
+
+// Render Tasks (Auto-sorts completed items to the bottom)
+function renderTasks() {
+    const dailyContainer = document.getElementById("daily-list");
+    const bonusContainer = document.getElementById("bonus-list");
+
+    dailyContainer.innerHTML = "";
+    bonusContainer.innerHTML = "";
+
+    // Sort: exercises with remaining sets stay at top; fully finished exercises sink to bottom
+    const sortedExercises = [...appState.exercises].sort((a, b) => {
+        const aFinished = getCompletedSetCount(a) >= a.sets ? 1 : 0;
+        const bFinished = getCompletedSetCount(b) >= b.sets ? 1 : 0;
+        return aFinished - bFinished;
+    });
+
+    sortedExercises.forEach((ex) => {
+        const completedCount = getCompletedSetCount(ex);
+        const isFullyDone = completedCount >= ex.sets;
+        const subtitle = formatSubtitle(ex, completedCount, ex.sets);
+
+        const itemDiv = document.createElement("div");
+        itemDiv.className = `task-item ${isFullyDone ? "completed" : ""}`;
+
+        const categoryBadges = ex.category
+            ? String(ex.category)
+                .split(/[\s,]+/)
+                .filter(Boolean)
+                .map((word) => `<span class="badge badge-cat badge-${word}">${word}</span>`)
+                .join("")
+            : "";
+
+        // Show a small "Undo" button if at least 1 set of a multi-set exercise is done
+        const undoBtn =
+            ex.sets > 1 && completedCount > 0
+                ? `<button type="button" class="undo-btn" title="Undo last set">Undo</button>`
+                : "";
+
+        itemDiv.innerHTML = `
+      <input type="checkbox" id="chk-${ex.id}" ${isFullyDone ? "checked" : ""}>
+      <div class="task-details">
+        <div class="task-header-row">
+          <span class="task-title">${ex.name}</span>
+          ${undoBtn}
+        </div>
+        <div class="task-meta">
+          ${subtitle ? `<span class="task-notes">${subtitle}</span>` : ""}
+        </div>
+      </div>
+      <div class="badges-container">
+          ${categoryBadges}
+      </div>
+    `;
+
+        // Handle Undo button tap separately so it doesn't trigger the row click
+        const undoElement = itemDiv.querySelector(".undo-btn");
+        if (undoElement) {
+            undoElement.addEventListener("click", (e) => {
+                e.stopPropagation();
+                handleSetStep(ex, -1);
+            });
+        }
+
+        // Handle Row / Checkbox tap
+        itemDiv.addEventListener("click", (e) => {
+            if (e.target.classList.contains("undo-btn")) return;
+
+            if (isFullyDone) {
+                // Unchecking a finished single-set task resets it; multi-set tasks use Undo
+                if (ex.sets === 1) handleSetStep(ex, -1);
+            } else {
+                handleSetStep(ex, 1);
+            }
+        });
+
+        if (ex.isBonus) {
+            bonusContainer.appendChild(itemDiv);
+        } else {
+            dailyContainer.appendChild(itemDiv);
+        }
+    });
+
+    bonusContainer.parentElement.style.display =
+        bonusContainer.children.length === 0 ? "none" : "block";
+}
+
+async function handleSetStep(ex, direction) {
+    const currentCount = getCompletedSetCount(ex);
+    let targetSetNumber;
+    let isCompleted;
+
+    if (direction === 1 && currentCount < ex.sets) {
+        targetSetNumber = currentCount + 1;
+        isCompleted = true;
+        appState.completedIds.add(`${ex.id}-set${targetSetNumber}`);
+    } else if (direction === -1 && currentCount > 0) {
+        targetSetNumber = currentCount;
+        isCompleted = false;
+        appState.completedIds.delete(`${ex.id}-set${targetSetNumber}`);
+    } else {
+        return;
+    }
+
+    renderTasks();
+    updateProgressUI();
+
+    const payload = {
+        date: getLocalDateString(),
+        instanceId: `${ex.id}-set${targetSetNumber}`,
+        exerciseId: ex.id,
+        frequency: ex.frequency,
+        completed: isCompleted
+    };
+
+    if (API_URL === "YOUR_APPS_SCRIPT_WEB_APP_URL") {
+        console.log("Mock Sync Payload:", payload);
+        return;
+    }
+
+    try {
+        await fetch(API_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify(payload)
+        });
+    } catch (error) {
+        console.error("Failed to sync set:", error);
+    }
+}
+
+// Handle Check-offs & Sync to Google Sheets
+async function handleToggle(item, isChecked) {
+    // Optimistic UI update
+    if (isChecked) {
+        appState.completedIds.add(item.instanceId);
+    } else {
+        appState.completedIds.delete(item.instanceId);
+    }
+
+    renderTasks();
+    updateProgressUI();
+
+    const payload = {
+        date: getLocalDateString(),
+        instanceId: item.instanceId,
+        exerciseId: item.id,
+        frequency: item.frequency,
+        completed: isChecked
+    };
+
+    if (API_URL === "YOUR_APPS_SCRIPT_WEB_APP_URL") {
+        console.log("Mock Sync Payload:", payload);
+        return;
+    }
+
+    try {
+        // mode: "no-cors" prevents Google Apps Script redirect CORS errors on Android Chrome
+        await fetch(API_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: {
+                "Content-Type": "text/plain"
+            },
+            body: JSON.stringify(payload)
+        });
+    } catch (error) {
+        console.error("Failed to sync check-off:", error);
+    }
+}
+
+function renderCalendar() {
+    const grid = document.getElementById("calendar-grid");
+    const monthLabel = document.getElementById("calendar-month-label");
+    if (!grid) return;
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth(); // 0-indexed
+    const todayStr = getLocalDateString();
+
+    // Display "December 2026"
+    monthLabel.textContent = now.toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric"
+    });
+
+    grid.innerHTML = "";
+
+    const firstDayOfWeek = new Date(year, month, 1).getDay(); // 0 (Sun) - 6 (Sat)
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    // Blank spacer cells before the 1st of the month
+    for (let i = 0; i < firstDayOfWeek; i++) {
+        const emptyCell = document.createElement("div");
+        emptyCell.className = "cal-day empty";
+        grid.appendChild(emptyCell);
+    }
+
+    // Render each day of the month
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dateObj = new Date(year, month, day);
+        const dateStr = dateObj.toLocaleDateString("en-CA"); // YYYY-MM-DD
+        const percent = appState.monthlyHistory[dateStr] || 0;
+
+        const cell = document.createElement("div");
+        cell.className = "cal-day";
+        cell.textContent = day;
+
+        if (dateStr === todayStr) {
+            cell.classList.add("today");
+        }
+
+        if (percent >= 80) {
+            // Cycle through rainbow-0 to rainbow-7 based on the day number
+            const colorIndex = (day - 1) % 8;
+            cell.classList.add("hit-goal", `rainbow-${colorIndex}`);
+        }
+
+        grid.appendChild(cell);
+    }
+}
+
+// Update Progress Bar 
+function updateProgressUI() {
+    let totalCoreSets = 0;
+    let completedCoreSets = 0;
+    let completedBonusSets = 0;
+
+    appState.exercises.forEach((ex) => {
+        const done = getCompletedSetCount(ex);
+        if (ex.isBonus) {
+            completedBonusSets += done;
+        } else {
+            totalCoreSets += ex.sets;
+            completedCoreSets += done;
+        }
+    });
+
+    const basePercent = totalCoreSets === 0 ? 0 : Math.round((completedCoreSets / totalCoreSets) * 100);
+    // Add +1% per completed bonus set, capped at 100%
+    const totalPercent = Math.min(basePercent + completedBonusSets, 100);
+
+    const bonusText =
+        completedBonusSets > 0 ? ` (+${completedBonusSets}% bonus)` : "";
+    document.getElementById("progress-percent").textContent = `${totalPercent}%${bonusText}`;
+    document.getElementById("progress-fill").style.width = `${totalPercent}%`;
+
+    // Update today's percentage in the Monthly Calendar
+    appState.monthlyHistory[getLocalDateString()] = totalPercent;
+    renderCalendar();
+
+}
+
+
+
+

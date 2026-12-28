@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#2563eb">
+    <title>PT Tracker</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <header class="app-header">
+        <h1>Physical Therapy</h1>
+        <p id="current-date"></p>
+    </header>
+
+    <main class="container">
+        <section class="card progress-card">
+            <div class="progress-header">
+                <h2>Daily Progress</h2>
+                <span id="progress-percent">0%</span>
+            </div>
+            <div class="progress-track">
+                <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+        </section>
+
+        <section class="task-section">
+            <h2>Daily Routine</h2>
+            <div id="daily-list" class="task-list">
+                <p class="loading-text">Loading exercises...</p>
+            </div>
+        </section>
+
+        <section class="task-section">
+            <h2>Bonus Exercises</h2>
+            <div id="bonus-list" class="task-list"></div>
+        </section>
+
+        <section class="card calendar-card">
+            <div class="calendar-header">
+                <h2>Monthly Progress</h2>
+                <span id="calendar-month-label"></span>
+            </div>
+            <div class="calendar-weekdays">
+                <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+            </div>
+            <div id="calendar-grid" class="calendar-grid"></div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("./sw.js");
+        }
+    </script>
+</body>
+
+</html>

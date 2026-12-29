@@ -42,6 +42,7 @@ function displayTodayDate() {
     const options = { weekday: "long", month: "short", day: "numeric" };
     document.getElementById("current-date").textContent =
         new Date().toLocaleDateString("en-US", options);
+    syncHeaderWithTodayColor()
 }
 
 // Helper: Get local YYYY-MM-DD (avoids UTC evening rollover bugs)
@@ -414,7 +415,7 @@ function renderTrendChart() {
         labels.push(d.toLocaleDateString("en-US", { month: "numeric", day: "numeric" }));
         values.push(pct);
         // Green if >= 80% goal hit, soft blue if under
-        barColors.push(pct >= 85 ? "#16a34a" : "#93c5fd");
+        barColors.push(pct >= 85 ? "#22c55e" : "#959a9f");
     }
 
     if (trendChart) {
@@ -462,6 +463,36 @@ function renderTrendChart() {
         }
     });
 }
+
+const RAINBOW_HEX = [
+    "#ef4444", // 0: Red
+    "#f97316", // 1: Orange
+    "#eab308", // 2: Yellow
+    "#22c55e", // 3: Green
+    "#14b8a6", // 4: Teal
+    "#3b82f6", // 5: Blue
+    "#6366f1", // 6: Indigo
+    "#a855f7"  // 7: Violet
+];
+
+function syncHeaderWithTodayColor() {
+    const header = document.querySelector(".app-header");
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (!header) return;
+
+    const todayDayNumber = new Date().getDate(); // 1 - 31
+    const colorIndex = (todayDayNumber - 1) % 8;
+
+    // Remove any existing rainbow class and apply today's
+    header.classList.remove(...RAINBOW_HEX.map((_, i) => `rainbow-${i}`));
+    header.classList.add(`rainbow-${colorIndex}`);
+
+    // Also tint the Android Chrome status bar at the very top of your phone screen
+    if (themeMeta) {
+        themeMeta.setAttribute("content", RAINBOW_HEX[colorIndex]);
+    }
+}
+
 
 // Update Progress Bar 
 function updateProgressUI() {

@@ -6,10 +6,12 @@ let appState = {
     exercises: [],
     completedIds: new Set(),
     monthlyHistory: {},
+    categoryCounts: {},
     calendarViewDate: new Date()
 };
 
 let trendChart = null;
+let categoryChart = null;
 
 //  Initialize App on Load
 document.addEventListener("DOMContentLoaded", () => {
@@ -99,6 +101,7 @@ async function loadData() {
     try {
         let rawExercises = [];
 
+
         if (API_URL !== "YOUR_APPS_SCRIPT_WEB_APP_URL") {
             const response = await fetch(`${API_URL}?today=${getLocalDateString()}`);
             const data = await response.json();
@@ -123,6 +126,10 @@ async function loadData() {
             if (data.monthlyHistory) {
                 appState.monthlyHistory = data.monthlyHistory;
             }
+            if (data.categoryCounts) {
+                appState.categoryCounts = data.categoryCounts;
+            }
+
         } else {
             // Mock Data
             rawExercises = [
@@ -263,6 +270,17 @@ async function handleSetStep(ex, direction) {
         return;
     }
 
+    if (ex.category) {
+        String(ex.category)
+            .split(",")
+            .map((c) => c.trim())
+            .filter(Boolean)
+            .forEach((cat) => {
+                const current = appState.categoryCounts[cat] || 0;
+                appState.categoryCounts[cat] = Math.max(0, current + (isCompleted ? 1 : -1));
+            });
+    }
+
     renderTasks();
     updateProgressUI();
 
@@ -395,6 +413,73 @@ function renderCharts() {
     if (typeof Chart === "undefined") return;
 
     renderTrendChart();
+    renderCategoryChart();
+}
+
+function renderCategoryChart() {
+    const ctx = document.getElementById("category-chart");
+    if (!ctx) return;
+
+    // Sort categories from highest sets to lowest
+    const entries = Object.entries(appState.categoryCounts).sort((a, b) => b[1] - a[1]);
+    const labels = entries.map(([cat]) => cat);
+    const values = entries.map(([, count]) => count);
+
+    // Distinct color per category name
+    const catColorMap = {
+        Mobility: "#3b82f6",   // Blue
+        Extension: "#14b8a6",  // Teal
+        Flexion: "#6366f1",    // Indigo
+        Strength: "#ef4444",   // Red
+        Quad: "#f97316",       // Orange
+        Holistic: "#a855f7",   // Purple
+        Nutrition: "#22c55e",  // Green
+        Mindset: "#eab308"     // Yellow
+    };
+
+    const barColors = labels.map((cat) => catColorMap[cat] || "#64748b");
+
+    if (categoryChart) {
+        categoryChart.destroy();
+    }
+
+    categoryChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    data: values,
+                    backgroundColor: barColors,
+                    borderRadius: 4
+                }
+            ]
+        },
+        options: {
+            indexAxis: "y", // Makes the bars horizontal!
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: (context) => `${context.parsed.x} sets`
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 },
+                    grid: { color: "#e2e8f0" }
+                },
+                y: {
+                    grid: { display: false },
+                    ticks: { font: { size: 11, weight: "600" } }
+                }
+            }
+        }
+    });
 }
 
 function renderTrendChart() {

@@ -37,7 +37,9 @@
 
         <section class="task-section">
             <h2>Bonus Exercises</h2>
-            <div id="bonus-list" class="task-list"></div>
+            <div id="bonus-list" class="task-list">
+                <p class="loading-text">Loading exercises...</p>
+            </div>
         </section>
 
         <section class="card calendar-card">
@@ -67,6 +69,14 @@
                     <canvas id="trend-chart"></canvas>
                 </div>
             </div>
+
+            <div class="chart-wrapper">
+                <h3 class="chart-subtitle">Sets by Category (Last 7 Days)</h3>
+                <div class="canvas-box category-box">
+                    <canvas id="category-chart"></canvas>
+                </div>
+            </div>
+
         </section>
 
     </main>

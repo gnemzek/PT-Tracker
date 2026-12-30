@@ -29,10 +29,10 @@ body {
 }
 
 .app-header {
-  background-color: var(--primary);
-  color: white;
-  padding: 24px 20px 20px;
-  transition: background-color 0.3s ease;
+    background-color: var(--primary);
+    color: white;
+    padding: 24px 20px 20px;
+    transition: background-color 0.3s ease;
 }
 
 .app-header h1 {
@@ -268,34 +268,34 @@ h2 {
 }
 
 .calendar-nav {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .cal-nav-btn {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--text);
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
 }
 
 .cal-nav-btn:active:not(:disabled) {
-  background-color: var(--border);
+    background-color: var(--border);
 }
 
 .cal-nav-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
+    opacity: 0.35;
+    cursor: default;
 }
 
 
@@ -348,30 +348,166 @@ h2 {
 
 /* Analytics Charts */
 .chart-wrapper {
-  margin-top: 16px;
+    margin-top: 16px;
 }
 
 .chart-wrapper:first-of-type {
-  margin-top: 8px;
+    margin-top: 8px;
 }
 
 .chart-subtitle {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 8px;
 }
 
 .canvas-box {
-  position: relative;
-  width: 100%;
-  height: 190px;
+    position: relative;
+    width: 100%;
+    height: 190px;
 }
 
 .doughnut-box {
-  height: 180px;
+    height: 180px;
 }
 
 .category-box {
-  height: 230px;
+    height: 230px;
+}
+
+/* Tiered Milestone Badges */
+.badges-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.milestone-card {
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background-color: var(--bg);
+    transition: all 0.25s ease;
+}
+
+/* Tier 0: Locked */
+.milestone-card.tier-locked {
+    opacity: 0.65;
+    filter: grayscale(100%);
+}
+
+/* Tier 1: Bronze */
+.milestone-card.tier-bronze {
+    background-color: #fffbf7;
+    border-color: #cd7f32;
+    box-shadow: 0 2px 6px rgba(205, 127, 50, 0.15);
+}
+
+/* Tier 2: Silver */
+.milestone-card.tier-silver {
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+    box-shadow: 0 2px 6px rgba(148, 163, 184, 0.2);
+}
+
+/* Tier 3: Gold */
+.milestone-card.tier-gold {
+    background-color: #fefce8;
+    border-color: #eab308;
+    box-shadow: 0 2px 8px rgba(234, 179, 8, 0.22);
+}
+
+/* Tier 4: Platinum / Max */
+.milestone-card.tier-platinum {
+    background-color: #f0fdfa;
+    border-color: #14b8a6;
+    box-shadow: 0 2px 10px rgba(20, 184, 166, 0.25);
+}
+
+.tier-pill {
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+    background-color: var(--border);
+    color: var(--text-muted);
+}
+
+.tier-bronze .tier-pill {
+    background-color: #f3e1d0;
+    color: #9a5b1e;
+}
+
+.tier-silver .tier-pill {
+    background-color: #e2e8f0;
+    color: #475569;
+}
+
+.tier-gold .tier-pill {
+    background-color: #fef08a;
+    color: #a16207;
+}
+
+.tier-platinum .tier-pill {
+    background-color: #ccfbf1;
+    color: #0f766e;
+}
+
+.milestone-icon {
+    font-size: 1.75rem;
+    margin-bottom: 4px;
+}
+
+.milestone-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+}
+
+.milestone-progress {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+/* Mini Progress Bar inside Badge */
+.badge-bar-track {
+    width: 100%;
+    height: 5px;
+    background-color: rgba(0, 0, 0, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+}
+
+.badge-bar-fill {
+    height: 100%;
+    background-color: var(--primary);
+    transition: width 0.3s ease;
+}
+
+.tier-bronze .badge-bar-fill {
+    background-color: #cd7f32;
+}
+
+.tier-silver .badge-bar-fill {
+    background-color: #64748b;
+}
+
+.tier-gold .badge-bar-fill {
+    background-color: #eab308;
+}
+
+.tier-platinum .badge-bar-fill {
+    background-color: #14b8a6;
 }

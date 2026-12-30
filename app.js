@@ -7,6 +7,7 @@ let appState = {
     completedIds: new Set(),
     monthlyHistory: {},
     categoryCounts: {},
+    milestones: { categories: {}, exercises: {}, goalDays: 0 },
     calendarViewDate: new Date()
 };
 
@@ -128,6 +129,9 @@ async function loadData() {
             }
             if (data.categoryCounts) {
                 appState.categoryCounts = data.categoryCounts;
+            }
+            if (data.milestones) {
+                appState.milestones = data.milestones;
             }
 
         } else {
@@ -278,6 +282,28 @@ async function handleSetStep(ex, direction) {
             .forEach((cat) => {
                 const current = appState.categoryCounts[cat] || 0;
                 appState.categoryCounts[cat] = Math.max(0, current + (isCompleted ? 1 : -1));
+            });
+    }
+
+    const delta = isCompleted ? 1 : -1;
+
+    // Update live exercise milestone count
+    appState.milestones.exercises[ex.id] = Math.max(
+        0,
+        (appState.milestones.exercises[ex.id] || 0) + delta
+    );
+
+    // Update live category milestone counts
+    if (ex.category) {
+        String(ex.category)
+            .split(",")
+            .map((c) => c.trim())
+            .filter(Boolean)
+            .forEach((cat) => {
+                appState.milestones.categories[cat] = Math.max(
+                    0,
+                    (appState.milestones.categories[cat] || 0) + delta
+                );
             });
     }
 
@@ -608,9 +634,146 @@ function updateProgressUI() {
     // Update today's percentage in the Monthly Calendar
     appState.monthlyHistory[getLocalDateString()] = totalPercent;
     renderCalendar();
-    renderCharts()
+    renderCharts();
+    renderBadges();
 }
 
+const TIER_META = [
+    { name: "Locked", className: "tier-locked" },
+    { name: "Bronze", className: "tier-bronze" },
+    { name: "Silver", className: "tier-silver" },
+    { name: "Gold", className: "tier-gold" },
+    { name: "Platinum", className: "tier-platinum" }
+];
+
+const BADGE_DEFINITIONS = [
+    {
+        id: "quad-master",
+        title: "Quad Sets",
+        icon: "🦵",
+        type: "category",
+        key: "Quad",
+        tiers: [50, 100, 250, 500]
+    },
+    {
+        id: "mobility-master",
+        title: "Mobility Sets",
+        icon: "🌊",
+        type: "category",
+        key: "Mobility",
+        tiers: [50, 150, 300, 600]
+    },
+    {
+        id: "extension-master",
+        title: "Extension Sets",
+        icon: "📏",
+        type: "category",
+        key: "Extension",
+        tiers: [50, 100, 250, 500]
+    },
+    {
+        id: "flexion-master",
+        title: "Flexion Sets",
+        icon: "🔄",
+        type: "category",
+        key: "Flexion",
+        tiers: [50, 100, 250, 500]
+    },
+    {
+        id: "strength-master",
+        title: "Strength Sets",
+        icon: "💪",
+        type: "category",
+        key: "Strength",
+        tiers: [50, 100, 250, 500]
+    },
+    {
+        id: "bike-master",
+        title: "Biking Sessions",
+        icon: "🚴",
+        type: "exercise",
+        key: "bike",
+        tiers: [10, 25, 50, 100]
+    },
+    {
+        id: "goal-streak",
+        title: "85%+ Goal Days",
+        icon: "🔥",
+        type: "goalDays",
+        tiers: [7, 15, 30, 60]
+    },
+    {
+        id: "nutrition-master",
+        title: "Nutrition & Fuel",
+        icon: "🥤",
+        type: "category",
+        key: "Nutrition",
+        tiers: [14, 30, 60, 100]
+    }
+];
+
+function renderBadges() {
+    const grid = document.getElementById("badges-grid");
+    const counterEl = document.getElementById("badges-unlocked-count");
+    if (!grid) return;
+
+    grid.innerHTML = "";
+    let totalTiersEarned = 0;
+    const maxPossibleTiers = BADGE_DEFINITIONS.length * 4;
+
+    BADGE_DEFINITIONS.forEach((badge) => {
+        let current = 0;
+        if (badge.type === "category") {
+            current = appState.milestones.categories[badge.key] || 0;
+        } else if (badge.type === "exercise") {
+            current = appState.milestones.exercises[badge.key] || 0;
+        } else if (badge.type === "goalDays") {
+            current = appState.milestones.goalDays || 0;
+        }
+
+        // Determine tier level (0 = Locked, 1 = Bronze, 2 = Silver, 3 = Gold, 4 = Platinum)
+        let tierLevel = 0;
+        for (let i = 0; i < badge.tiers.length; i++) {
+            if (current >= badge.tiers[i]) {
+                tierLevel = i + 1;
+            }
+        }
+
+        totalTiersEarned += tierLevel;
+        const tierInfo = TIER_META[tierLevel];
+
+        // Calculate progress toward the NEXT tier
+        const isMaxed = tierLevel >= badge.tiers.length;
+        const nextTarget = isMaxed
+            ? badge.tiers[badge.tiers.length - 1]
+            : badge.tiers[tierLevel];
+        const barPercent = isMaxed
+            ? 100
+            : Math.min(Math.round((current / nextTarget) * 100), 100);
+
+        const progressLabel = isMaxed
+            ? `${current} total (Maxed!)`
+            : `${current} / ${nextTarget}`;
+
+        const card = document.createElement("div");
+        card.className = `milestone-card ${tierInfo.className}`;
+        card.innerHTML = `
+      <span class="tier-pill">${tierInfo.name}</span>
+      <span class="milestone-icon">${badge.icon}</span>
+      <span class="milestone-title">${badge.title}</span>
+      <span class="milestone-progress">${progressLabel}</span>
+      <div class="badge-bar-track">
+        <div class="badge-bar-fill" style="width: ${barPercent}%;"></div>
+      </div>
+    `;
+
+        grid.appendChild(card);
+    });
+
+    if (counterEl) {
+        counterEl.textContent = `${totalTiersEarned} / ${maxPossibleTiers} Tiers`;
+    }
+}
 
 
 

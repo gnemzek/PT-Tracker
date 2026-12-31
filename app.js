@@ -453,14 +453,14 @@ function renderCategoryChart() {
 
     // Distinct color per category name
     const catColorMap = {
-        Mobility: "#3b82f6",   // Blue
-        Extension: "#14b8a6",  // Teal
-        Flexion: "#6366f1",    // Indigo
-        Strength: "#ef4444",   // Red
-        Quad: "#f97316",       // Orange
-        Holistic: "#a855f7",   // Purple
-        Nutrition: "#22c55e",  // Green
-        Mindset: "#eab308"     // Yellow
+        Mobility: "#3b82f6",   
+        Extension: "#f97316",  
+        Flexion: "#eab308",    
+        Strength: "#a855f7",   
+        Quad: "#ef4444",       
+        Calf: "#14b8a6",   
+        Nutrition: "#6366f1", 
+        Mindset: "#22c55e"     
     };
 
     const barColors = labels.map((cat) => catColorMap[cat] || "#64748b");
